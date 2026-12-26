@@ -1,6 +1,6 @@
 package com.nityam.attendancesystem.presentation.home
 
-import com.nityam.attendancesystem.data.model.response.AttendanceResponse
+import com.nityam.attendancesystem.domain.model.Attendance
 
 data class HomeUiState(
 
@@ -20,7 +20,7 @@ data class HomeUiState(
 
     val isRefreshing: Boolean = false,
 
-    val recentAttendance: List<AttendanceResponse> = emptyList(),
+    val recentAttendance: List<Attendance> = emptyList(),
 
     val profileInitials: String = "?",
 

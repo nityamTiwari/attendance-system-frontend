@@ -1,15 +1,21 @@
 package com.nityam.attendancesystem.presentation.home
 
+import androidx.compose.runtime.State
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nityam.attendancesystem.data.datastore.TokenManager
+import com.nityam.attendancesystem.data.local.entity.AttendanceEntity
+import com.nityam.attendancesystem.data.model.response.AttendanceResponse
 import com.nityam.attendancesystem.data.model.response.TodayAttendanceResponse
 import com.nityam.attendancesystem.data.repository.AttendanceRepository
+import com.nityam.attendancesystem.domain.model.Attendance
 import com.nityam.attendancesystem.network.NetworkResult
 import com.nityam.attendancesystem.presentation.components.avatarInitials
 import com.nityam.attendancesystem.presentation.components.formatClockTime
 import dagger.hilt.android.lifecycle.HiltViewModel
+import hilt_aggregated_deps._com_nityam_attendancesystem_presentation_register_RegisterViewModel_HiltModules_BindsModule
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -25,10 +31,29 @@ class HomeViewModel @Inject constructor(
     private val _uistate = MutableStateFlow(HomeUiState())
     val uistate = _uistate.asStateFlow()
 
+    private val _attendanceHistory = MutableStateFlow<List<Attendance>>(emptyList())
+    val attendanceHistory: StateFlow<List<Attendance>> = _attendanceHistory.asStateFlow()
+
     init {
-        loadDashboard(isRefresh = false)
+        observeAttendanceHistory()
         observeProfile()
     }
+
+    private fun observeAttendanceHistory() {
+        viewModelScope.launch {
+            repository.observeHistory().collect { history ->
+
+                _attendanceHistory.value = history
+
+                _uistate.update {
+                    it.copy(
+                        recentAttendance = history.take(3)
+                    )
+                }
+            }
+        }
+    }
+
 
     // Same locally-cached profile the Profile screen reads (see TokenManager/LocalProfile) -
     // once a real GET /me endpoint exists, this is the only place that needs to change.
@@ -103,21 +128,21 @@ class HomeViewModel @Inject constructor(
     }
 
     private suspend fun loadRecentAttendance() {
-        when (val result = repository.getHistory()) {
-            is NetworkResult.Success -> {
-                val recent = result.data
-                    .sortedByDescending { it.attendanceDate }
-                    .take(3)
+        when (repository.refreshHistory()) {
 
+            is NetworkResult.Success -> {
+                // API response has been saved to Room.
+                // Room Flow will update recentAttendance automatically.
                 _uistate.update {
-                    it.copy(recentAttendance = recent, isRefreshing = false)
+                    it.copy(isRefreshing = false)
                 }
             }
 
             is NetworkResult.Error -> {
-                // Today's status already loaded successfully - don't block the whole
-                // screen on the history preview failing, just clear the loading spinners.
-                _uistate.update { it.copy(isRefreshing = false) }
+                // Cached Room data remains available.
+                _uistate.update {
+                    it.copy(isRefreshing = false)
+                }
             }
         }
     }

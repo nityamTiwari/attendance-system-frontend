@@ -20,7 +20,20 @@ class HistoryViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
 
     init {
+        observeHistory()
         loadHistory(isRefresh = false)
+    }
+
+    private fun observeHistory() {
+        viewModelScope.launch {
+            repository.observeHistory().collect { records ->
+                _uiState.update {
+                    it.copy(
+                        records = records.sortedByDescending { record -> record.attendanceDate }
+                    )
+                }
+            }
+        }
     }
 
     fun retry() {
@@ -36,15 +49,15 @@ class HistoryViewModel @Inject constructor(
 
             _uiState.update {
                 if (isRefresh) it.copy(isRefreshing = true, error = null)
-                else it.copy(isLoading = true, error = null)
+                else if (it.records.isEmpty()) it.copy(isLoading = true, error = null)
+                else it.copy(error = null)
             }
 
-            when (val result = repository.getHistory()) {
+            when (val result = repository.refreshHistory()) {
 
                 is NetworkResult.Success -> {
                     _uiState.update {
                         it.copy(
-                            records = result.data.sortedByDescending { record -> record.attendanceDate },
                             isLoading = false,
                             isRefreshing = false
                         )
@@ -64,3 +77,4 @@ class HistoryViewModel @Inject constructor(
         }
     }
 }
+

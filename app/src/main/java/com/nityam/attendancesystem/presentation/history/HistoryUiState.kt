@@ -1,10 +1,10 @@
 package com.nityam.attendancesystem.presentation.history
 
-import com.nityam.attendancesystem.data.model.response.AttendanceResponse
+import com.nityam.attendancesystem.domain.model.Attendance
 
 data class HistoryUiState(
 
-    val records: List<AttendanceResponse> = emptyList(),
+    val records: List<Attendance> = emptyList(),
 
     val isLoading: Boolean = false,
 
@@ -15,3 +15,4 @@ data class HistoryUiState(
     val isEmpty: Boolean
         get() = !isLoading && error == null && records.isEmpty()
 }
+

@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nityam.attendancesystem.data.model.response.AttendanceResponse
+import com.nityam.attendancesystem.domain.model.Attendance
 import com.nityam.attendancesystem.presentation.components.StatusChip
 import com.nityam.attendancesystem.presentation.components.formatAttendanceDate
 import com.nityam.attendancesystem.presentation.components.formatClockTime
@@ -243,7 +243,7 @@ fun AttendanceInfoRow(label: String, value: String) {
 }
 
 @Composable
-fun RecentAttendanceSection(recentAttendance: List<AttendanceResponse>) {
+fun RecentAttendanceSection(recentAttendance: List<Attendance>) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "Recent Attendance",
@@ -272,7 +272,7 @@ fun RecentAttendanceSection(recentAttendance: List<AttendanceResponse>) {
 
 
 @Composable
-fun RecentAttendanceRow(record: AttendanceResponse) {
+fun RecentAttendanceRow(record: Attendance) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier

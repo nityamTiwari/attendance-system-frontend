@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nityam.attendancesystem.data.model.response.AttendanceResponse
+import com.nityam.attendancesystem.domain.model.Attendance
 import com.nityam.attendancesystem.presentation.components.formatAttendanceDate
 import com.nityam.attendancesystem.presentation.components.formatClockTime
 
@@ -41,7 +41,7 @@ fun HistoryScreen(
     ) { paddingValues ->
 
         when {
-            uiState.isLoading -> {
+            uiState.isLoading && uiState.records.isEmpty() -> {
                 Box(
                     modifier = Modifier.fillMaxSize().padding(paddingValues),
                     contentAlignment = Alignment.Center
@@ -50,7 +50,7 @@ fun HistoryScreen(
                 }
             }
 
-            uiState.error != null -> {
+            uiState.error != null && uiState.records.isEmpty() -> {
                 Box(
                     modifier = Modifier.fillMaxSize().padding(paddingValues),
                     contentAlignment = Alignment.Center
@@ -102,7 +102,7 @@ fun HistoryScreen(
 }
 
 @Composable
-fun HistoryItemCard(record: AttendanceResponse) {
+fun HistoryItemCard(record: Attendance) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier

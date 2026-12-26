@@ -49,12 +49,4 @@ class  SplashViewModel @Inject constructor(
 
     }
 
-
-
-
-
-
-
-
-
 }
