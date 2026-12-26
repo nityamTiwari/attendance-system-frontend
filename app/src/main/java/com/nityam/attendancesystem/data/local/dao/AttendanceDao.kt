@@ -23,6 +23,9 @@ interface AttendanceDao {
     @Query("SELECT * FROM attendance WHERE attendanceDate = :date")
     suspend fun getAttendanceByDate(date: String): AttendanceEntity?
 
+    @Query("SELECT * FROM attendance WHERE attendanceDate = :date LIMIT 1")
+    fun observeAttendanceByDate(date: String): Flow<AttendanceEntity?>
+
     @Query("DELETE FROM attendance")
     suspend fun clearAttendance()
 

@@ -2,6 +2,7 @@ package com.nityam.attendancesystem.data.mapper
 
 import com.nityam.attendancesystem.data.local.entity.AttendanceEntity
 import com.nityam.attendancesystem.data.model.response.AttendanceResponse
+import com.nityam.attendancesystem.data.model.response.TodayAttendanceResponse
 import com.nityam.attendancesystem.domain.model.Attendance
 
 
@@ -51,6 +52,16 @@ fun AttendanceResponse.toDomain(): Attendance {
 
 fun AttendanceEntity.toDomain(): Attendance {
     return Attendance(
+        attendanceDate = attendanceDate,
+        clockIn = clockIn,
+        clockOut = clockOut,
+        workingMinutes = workingMinutes,
+        status = status
+    )
+}
+
+fun TodayAttendanceResponse.toEntity(): AttendanceEntity {
+    return AttendanceEntity(
         attendanceDate = attendanceDate,
         clockIn = clockIn,
         clockOut = clockOut,

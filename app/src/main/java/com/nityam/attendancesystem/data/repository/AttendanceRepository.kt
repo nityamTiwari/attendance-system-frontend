@@ -3,6 +3,7 @@ package com.nityam.attendancesystem.data.repository
 import com.nityam.attendancesystem.data.local.dao.AttendanceDao
 import com.nityam.attendancesystem.data.local.entity.AttendanceEntity
 import com.nityam.attendancesystem.data.mapper.toDomain
+import com.nityam.attendancesystem.data.mapper.toEntity
 import com.nityam.attendancesystem.data.mapper.toEntityList
 import com.nityam.attendancesystem.data.mapper.toResponseList
 import com.nityam.attendancesystem.data.model.response.AttendanceResponse
@@ -65,6 +66,26 @@ class AttendanceRepository @Inject constructor(
             NetworkErrorMapper.fromException(e)
         }
     }
+
+    suspend fun refreshTodayAttendance(): NetworkResult<TodayAttendanceResponse> {
+        return try {
+            val response = attendanceApi.getTodayAttendance()
+
+            if (response.isSuccessful && response.body() != null) {
+                val attendance = response.body()!!
+                attendanceDao.insertAttendance(attendance.toEntity())
+
+                NetworkResult.Success(attendance)
+            } else {
+                NetworkErrorMapper.fromResponse(response)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            NetworkErrorMapper.fromException(e)
+        }
+    }
+
     suspend fun clockIn(): NetworkResult<ClockInResponse> {
 
         return try {
@@ -108,6 +129,13 @@ class AttendanceRepository @Inject constructor(
                 it.toDomain()
             }
         }
+    }
+
+    fun observeTodayAttendance(date: String): Flow<Attendance?> {
+        return attendanceDao.observeAttendanceByDate(date)
+            .map { entity ->
+                entity?.toDomain()
+            }
     }
 
 
