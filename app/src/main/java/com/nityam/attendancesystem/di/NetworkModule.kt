@@ -4,6 +4,8 @@ import com.nityam.attendancesystem.network.ApiConstants
 import com.nityam.attendancesystem.network.AttendanceApi
 import com.nityam.attendancesystem.network.AuthApi
 import com.nityam.attendancesystem.network.AuthInterceptor
+import com.nityam.attendancesystem.network.LeaveApi
+import com.nityam.attendancesystem.network.ProfileApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -16,13 +18,13 @@ import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
-object  NetworkModule{
+object NetworkModule {
 
     @Provides
     @Singleton
     fun provideOkHttpClient(
         authInterceptor: AuthInterceptor
-    ) : OkHttpClient {
+    ): OkHttpClient {
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -33,15 +35,14 @@ object  NetworkModule{
 
     @Provides
     @Singleton
-    fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit{
-
+    fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit {
         return Retrofit.Builder()
             .baseUrl(ApiConstants.BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-
     }
+
     @Provides
     @Singleton
     fun provideAuthApi(retrofit: Retrofit): AuthApi {
@@ -50,7 +51,19 @@ object  NetworkModule{
 
     @Provides
     @Singleton
-    fun provideAttendanceApi(retrofit: Retrofit): AttendanceApi{
-        return  retrofit.create(AttendanceApi::class.java)
+    fun provideAttendanceApi(retrofit: Retrofit): AttendanceApi {
+        return retrofit.create(AttendanceApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideLeaveApi(retrofit: Retrofit): LeaveApi {
+        return retrofit.create(LeaveApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideProfileApi(retrofit: Retrofit): ProfileApi {
+        return retrofit.create(ProfileApi::class.java)
     }
 }

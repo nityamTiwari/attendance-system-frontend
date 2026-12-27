@@ -19,8 +19,8 @@ android {
         applicationId = "com.nityam.attendancesystem"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20260822
-        versionName = "1.4"
+        versionCode = 20261227
+        versionName = "1.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
 
@@ -73,6 +73,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.room.common)
     implementation(libs.core.ktx)
 
     testImplementation(libs.junit)
@@ -104,6 +105,11 @@ dependencies {
 
     // DataStore (Preferences)
     implementation(libs.androidx.datastore.preferences)
+
+    // Room Database
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
 
     // Coil Compose
     implementation(libs.coil.compose)

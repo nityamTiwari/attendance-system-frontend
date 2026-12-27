@@ -6,48 +6,46 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.nityam.attendancesystem.presentation.history.HistoryRoute
 import com.nityam.attendancesystem.presentation.home.HomeRoute
+import com.nityam.attendancesystem.presentation.leave.LeaveRoute
 import com.nityam.attendancesystem.presentation.login.LoginRoute
 import com.nityam.attendancesystem.presentation.profile.ProfileRoute
 import com.nityam.attendancesystem.presentation.register.RegisterRoute
 import com.nityam.attendancesystem.presentation.splash.SplashRoute
 
 @Composable
-fun AttendanceNavGraph(navController: NavHostController,
-                       startDestination : String = AppDestinations.Splash.route
-){
+fun AttendanceNavGraph(
+    navController: NavHostController,
+    startDestination: String = AppDestinations.Splash.route
+) {
     NavHost(
         navController = navController,
         startDestination = startDestination
-    ){
-        composable(route = AppDestinations.Splash.route){
-           SplashRoute(
-               onNavigateToLogin = {
-                   navController.navigate(AppDestinations.Login.route){
-                       popUpTo(AppDestinations.Login.route){
-                           inclusive = true
-                       }
-                       launchSingleTop = true
-                   }
-               },
-               onNavigateToHome = {
+    ) {
+        composable(route = AppDestinations.Splash.route) {
+            SplashRoute(
+                onNavigateToLogin = {
+                    navController.navigate(AppDestinations.Login.route) {
+                        popUpTo(AppDestinations.Login.route) {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToHome = {
+                    navController.navigate(AppDestinations.Home.route) {
+                        popUpTo(AppDestinations.Splash.route) {
+                            inclusive = true
+                        }
+                    }
+                }
+            )
+        }
 
-                   navController.navigate(AppDestinations.Home.route) {
-
-                       popUpTo(AppDestinations.Splash.route) {
-                           inclusive = true
-                       }
-
-                   }
-
-               }
-           )
-       }
-
-        composable(route = AppDestinations.Login.route){
+        composable(route = AppDestinations.Login.route) {
             LoginRoute(
                 onNavigateToHome = {
-                    navController.navigate(AppDestinations.Splash.route){
-                        popUpTo(AppDestinations.Login.route){
+                    navController.navigate(AppDestinations.Splash.route) {
+                        popUpTo(AppDestinations.Login.route) {
                             inclusive = true
                         }
                         launchSingleTop = true
@@ -77,8 +75,6 @@ fun AttendanceNavGraph(navController: NavHostController,
                     navController.popBackStack()
                 },
                 onLoggedOut = {
-                    // Logout: clear JWT (already done in ProfileViewModel), return to Login,
-                    // and clear the entire back stack so Back doesn't return to Home/Profile.
                     navController.navigate(AppDestinations.Login.route) {
                         popUpTo(0) {
                             inclusive = true
@@ -89,16 +85,22 @@ fun AttendanceNavGraph(navController: NavHostController,
             )
         }
 
-        composable(route = AppDestinations.Register.route){
-            RegisterRoute(
-                onNavigateToLogin = {
-                    navController.navigate(AppDestinations.Login.route){
-                        launchSingleTop  = true
-                    }
+        composable(route = AppDestinations.Leave.route) {
+            LeaveRoute(
+                onBack = {
+                    navController.popBackStack()
                 }
             )
         }
 
+        composable(route = AppDestinations.Register.route) {
+            RegisterRoute(
+                onNavigateToLogin = {
+                    navController.navigate(AppDestinations.Login.route) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
     }
-
 }
