@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nityam.attendancesystem.domain.model.Attendance
+import com.nityam.attendancesystem.domain.model.AttendanceSession
 import com.nityam.attendancesystem.presentation.components.StatusChip
 import com.nityam.attendancesystem.presentation.components.formatAttendanceDate
 import com.nityam.attendancesystem.presentation.components.formatClockTime
@@ -29,7 +30,6 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     onClockInClick: () -> Unit
 ) {
-    // Only show full-screen initial loader if there is no cached data and no status loaded yet
     val showInitialFullLoader = uiState.isLoading &&
             uiState.recentAttendance.isEmpty() &&
             uiState.status == "NOT_STARTED" &&
@@ -71,7 +71,6 @@ fun HomeScreen(
                 }
             }
             else -> {
-                // Main Content, wrapped for pull-to-refresh
                 PullToRefreshBox(
                     isRefreshing = uiState.isRefreshing,
                     onRefresh = onRefresh,
@@ -90,7 +89,6 @@ fun HomeScreen(
     }
 }
 
-// ---  Header Component ---
 @Composable
 fun DashboardTopBar(initials: String) {
     Row(
@@ -144,7 +142,6 @@ fun DashboardTopBar(initials: String) {
     }
 }
 
-// ---  Main Content Component ---
 @Composable
 fun HomeDashboardContent(
     uiState: HomeUiState,
@@ -159,7 +156,6 @@ fun HomeDashboardContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-
         GreetingSection()
 
         AttendanceCard(
@@ -173,16 +169,19 @@ fun HomeDashboardContent(
             onClockInClick = onClockInClick
         )
 
+        if (uiState.sessions.isNotEmpty()) {
+            SessionsSection(sessions = uiState.sessions)
+        }
+
         RecentAttendanceSection(recentAttendance = uiState.recentAttendance)
     }
 }
 
-// ---  Sub-Components ---
 @Composable
 fun GreetingSection() {
     Column {
         Text(
-            text = "\uD83D\uDC4B Good Morning",
+            text = "👋 Good Morning",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
@@ -225,9 +224,20 @@ fun AttendanceCard(
                 AttendanceInfoRow(label = "Working Time", value = workingTime)
             }
 
+            val isClockOut = buttonText.equals("Clock Out", ignoreCase = true)
+            val buttonColors = if (isClockOut) {
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
+                )
+            } else {
+                ButtonDefaults.buttonColors()
+            }
+
             Button(
                 onClick = onClockInClick,
                 enabled = buttonEnabled && !isActionLoading,
+                colors = buttonColors,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -236,11 +246,52 @@ fun AttendanceCard(
                 if (isActionLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.colorScheme.onError,
                         strokeWidth = 2.dp
                     )
                 } else {
                     Text(buttonText)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SessionsSection(sessions: List<AttendanceSession>) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "Today's Sessions",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        sessions.forEachIndexed { index, session ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Session ${index + 1}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${formatClockTime(session.clockIn)} - ${formatClockTime(session.clockOut)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    }
+                    Text(
+                        text = "${session.sessionMinutes ?: 0} mins",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
@@ -285,7 +336,6 @@ fun RecentAttendanceSection(recentAttendance: List<Attendance>) {
         }
     }
 }
-
 
 @Composable
 fun RecentAttendanceRow(record: Attendance) {

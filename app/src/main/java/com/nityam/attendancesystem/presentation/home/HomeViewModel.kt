@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.nityam.attendancesystem.data.datastore.TokenManager
 import com.nityam.attendancesystem.data.repository.AttendanceRepository
 import com.nityam.attendancesystem.domain.model.Attendance
+import com.nityam.attendancesystem.domain.model.AttendanceSession
 import com.nityam.attendancesystem.network.NetworkResult
 import com.nityam.attendancesystem.presentation.components.avatarInitials
 import com.nityam.attendancesystem.presentation.components.formatClockTime
@@ -40,13 +41,10 @@ class HomeViewModel @Inject constructor(
         loadDashboard(isRefresh = false)
     }
 
-    // Observe attendance history from Room
     private fun observeAttendanceHistory() {
         viewModelScope.launch {
             repository.observeHistory().collect { history ->
-
                 _attendanceHistory.value = history
-
                 _uistate.update {
                     it.copy(
                         recentAttendance = history.take(3)
@@ -56,7 +54,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // Observe today's attendance from Room
     private fun observeTodayAttendance() {
         val today = LocalDate.now().toString()
 
@@ -67,14 +64,14 @@ class HomeViewModel @Inject constructor(
                         status = attendance.status,
                         clockIn = attendance.clockIn,
                         clockOut = attendance.clockOut,
-                        workingMinutes = attendance.workingMinutes
+                        workingMinutes = attendance.workingMinutes,
+                        sessions = attendance.sessions
                     )
                 }
             }
         }
     }
 
-    // Observe locally cached profile
     private fun observeProfile() {
         viewModelScope.launch {
             tokenManager.profile.collect { profile ->
@@ -98,10 +95,8 @@ class HomeViewModel @Inject constructor(
         loadDashboard(isRefresh = false)
     }
 
-    // Refresh API data and save it into Room
     private fun loadDashboard(isRefresh: Boolean) {
         viewModelScope.launch {
-
             _uistate.update {
                 if (isRefresh) {
                     it.copy(isRefreshing = true, error = null)
@@ -111,18 +106,20 @@ class HomeViewModel @Inject constructor(
             }
 
             when (val result = repository.refreshTodayAttendance()) {
-
                 is NetworkResult.Success -> {
                     val todayData = result.data
+                    val domainSessions = todayData.sessions.map {
+                        AttendanceSession(it.id, it.clockIn, it.clockOut, it.sessionMinutes)
+                    }
                     applyToday(
                         status = todayData.status,
                         clockIn = todayData.clockIn,
                         clockOut = todayData.clockOut,
-                        workingMinutes = todayData.workingMinutes
+                        workingMinutes = todayData.workingMinutes,
+                        sessions = domainSessions
                     )
                     loadRecentAttendance()
                 }
-
                 is NetworkResult.Error -> {
                     _uistate.update {
                         it.copy(
@@ -136,25 +133,18 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // Convert domain model into UI state
     private fun applyToday(
         status: String,
         clockIn: String?,
         clockOut: String?,
-        workingMinutes: Int?
+        workingMinutes: Int?,
+        sessions: List<AttendanceSession>
     ) {
         val upperStatus = status.uppercase()
 
         val buttonText = when (upperStatus) {
-            TodayAttendanceResponse.STATUS_NOT_STARTED -> "Clock In"
             TodayAttendanceResponse.STATUS_ACTIVE, "CLOCKED_IN", "IN" -> "Clock Out"
-            TodayAttendanceResponse.STATUS_COMPLETED, "CLOCKED_OUT", "OUT" -> "Completed"
             else -> "Clock In"
-        }
-
-        val buttonEnabled = when (upperStatus) {
-            TodayAttendanceResponse.STATUS_COMPLETED, "CLOCKED_OUT", "OUT" -> false
-            else -> true
         }
 
         _uistate.update {
@@ -164,33 +154,24 @@ class HomeViewModel @Inject constructor(
                 clockOut = formatClockTime(clockOut),
                 workingTime = "${workingMinutes ?: 0} min",
                 buttonText = buttonText,
-                buttonEnabled = buttonEnabled,
+                buttonEnabled = true,
+                sessions = sessions,
                 isLoading = false,
                 error = null
             )
         }
     }
 
-    // Refresh history. Room Flow updates recentAttendance automatically.
     private suspend fun loadRecentAttendance() {
-
         when (repository.refreshHistory()) {
-
             is NetworkResult.Success -> {
                 _uistate.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false
-                    )
+                    it.copy(isLoading = false, isRefreshing = false)
                 }
             }
-
             is NetworkResult.Error -> {
                 _uistate.update {
-                    it.copy(
-                        isLoading = false,
-                        isRefreshing = false
-                    )
+                    it.copy(isLoading = false, isRefreshing = false)
                 }
             }
         }
@@ -198,59 +179,27 @@ class HomeViewModel @Inject constructor(
 
     fun clockIn() {
         viewModelScope.launch {
-
-            _uistate.update {
-                it.copy(isLoading = true, error = null)
-            }
-
+            _uistate.update { it.copy(isLoading = true, error = null) }
             when (val result = repository.clockIn()) {
-
-                is NetworkResult.Success -> {
-                    loadDashboard(isRefresh = false)
-                }
-
-                is NetworkResult.Error -> {
-                    _uistate.update {
-                        it.copy(
-                            isLoading = false,
-                            error = result.message
-                        )
-                    }
-                }
+                is NetworkResult.Success -> loadDashboard(isRefresh = false)
+                is NetworkResult.Error -> _uistate.update { it.copy(isLoading = false, error = result.message) }
             }
         }
     }
 
     fun clockOut() {
         viewModelScope.launch {
-
-            _uistate.update {
-                it.copy(isLoading = true, error = null)
-            }
-
+            _uistate.update { it.copy(isLoading = true, error = null) }
             when (val result = repository.clockOut()) {
-
-                is NetworkResult.Success -> {
-                    loadDashboard(isRefresh = false)
-                }
-
-                is NetworkResult.Error -> {
-                    _uistate.update {
-                        it.copy(
-                            isLoading = false,
-                            error = result.message
-                        )
-                    }
-                }
+                is NetworkResult.Success -> loadDashboard(isRefresh = false)
+                is NetworkResult.Error -> _uistate.update { it.copy(isLoading = false, error = result.message) }
             }
         }
     }
 
     fun attendanceAction() {
         when (_uistate.value.status.uppercase()) {
-            TodayAttendanceResponse.STATUS_NOT_STARTED -> clockIn()
             TodayAttendanceResponse.STATUS_ACTIVE, "CLOCKED_IN", "IN" -> clockOut()
-            TodayAttendanceResponse.STATUS_COMPLETED, "CLOCKED_OUT", "OUT" -> Unit
             else -> clockIn()
         }
     }

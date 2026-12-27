@@ -5,5 +5,6 @@ data class Attendance(
     val clockIn: String?,
     val clockOut: String?,
     val workingMinutes: Int?,
-    val status: String
+    val status: String,
+    val sessions: List<AttendanceSession> = emptyList()
 )

@@ -4,40 +4,35 @@ import com.nityam.attendancesystem.data.local.entity.AttendanceEntity
 import com.nityam.attendancesystem.data.model.response.AttendanceResponse
 import com.nityam.attendancesystem.data.model.response.TodayAttendanceResponse
 import com.nityam.attendancesystem.domain.model.Attendance
+import com.nityam.attendancesystem.domain.model.AttendanceSession
 
-
-fun AttendanceResponse.toEntity(): AttendanceEntity{
+fun AttendanceResponse.toEntity(): AttendanceEntity {
     return AttendanceEntity(
         attendanceDate = attendanceDate,
         clockIn = clockIn,
-        clockOut= clockOut,
-        workingMinutes = workingMinutes,
-        status = status
-    )
-}
-
-fun List<AttendanceResponse>.toEntityList() : List<AttendanceEntity>{
-    return map {
-        it.toEntity()
-    }
-}
-
-
-fun AttendanceEntity.toResponse() : AttendanceResponse{
-    return AttendanceResponse(
-        attendanceDate = attendanceDate,
-        clockIn =clockIn,
         clockOut = clockOut,
         workingMinutes = workingMinutes,
         status = status
     )
 }
 
+fun List<AttendanceResponse>.toEntityList(): List<AttendanceEntity> {
+    return map { it.toEntity() }
+}
 
-fun List<AttendanceEntity>.toResponseList() : List<AttendanceResponse>{
-    return map{
-        it.toResponse()
-    }
+fun AttendanceEntity.toResponse(): AttendanceResponse {
+    return AttendanceResponse(
+        attendanceDate = attendanceDate,
+        clockIn = clockIn,
+        clockOut = clockOut,
+        workingMinutes = workingMinutes,
+        status = status,
+        sessions = emptyList()
+    )
+}
+
+fun List<AttendanceEntity>.toResponseList(): List<AttendanceResponse> {
+    return map { it.toResponse() }
 }
 
 fun AttendanceResponse.toDomain(): Attendance {
@@ -46,7 +41,8 @@ fun AttendanceResponse.toDomain(): Attendance {
         clockIn = clockIn,
         clockOut = clockOut,
         workingMinutes = workingMinutes,
-        status = status
+        status = status,
+        sessions = sessions.map { AttendanceSession(it.id, it.clockIn, it.clockOut, it.sessionMinutes) }
     )
 }
 
@@ -56,7 +52,8 @@ fun AttendanceEntity.toDomain(): Attendance {
         clockIn = clockIn,
         clockOut = clockOut,
         workingMinutes = workingMinutes,
-        status = status
+        status = status,
+        sessions = emptyList()
     )
 }
 
