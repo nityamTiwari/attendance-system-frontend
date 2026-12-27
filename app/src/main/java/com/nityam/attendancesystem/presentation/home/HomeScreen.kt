@@ -29,27 +29,33 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     onClockInClick: () -> Unit
 ) {
+    // Only show full-screen initial loader if there is no cached data and no status loaded yet
+    val showInitialFullLoader = uiState.isLoading &&
+            uiState.recentAttendance.isEmpty() &&
+            uiState.status == "NOT_STARTED" &&
+            uiState.clockIn == "--"
 
-    // Bottom nav now lives in AttendanceApp as a persistent app-shell utility (see
-    // presentation/components/AppBottomBar.kt) so it stays visible/functional across every
-    // screen instead of being owned by Home alone - this Scaffold only needs a topBar.
     Scaffold(
         topBar = { DashboardTopBar(initials = uiState.profileInitials) },
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
 
         when {
-            uiState.isLoading -> {
+            showInitialFullLoader -> {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator()
                 }
             }
-            uiState.error != null -> {
+            uiState.error != null && uiState.recentAttendance.isEmpty() && uiState.status == "NOT_STARTED" -> {
                 Box(
-                    modifier = Modifier.fillMaxSize().padding(paddingValues),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -69,11 +75,14 @@ fun HomeScreen(
                 PullToRefreshBox(
                     isRefreshing = uiState.isRefreshing,
                     onRefresh = onRefresh,
-                    modifier = Modifier.fillMaxSize().padding(paddingValues)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
                 ) {
                     HomeDashboardContent(
                         uiState = uiState,
-                        onClockInClick = onClockInClick
+                        onClockInClick = onClockInClick,
+                        isActionLoading = uiState.isLoading
                     )
                 }
             }
@@ -92,9 +101,6 @@ fun DashboardTopBar(initials: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Profile Avatar - same first/last-name-initials logic as the Profile screen, sourced
-        // from the locally cached profile (TokenManager). Swap for a real employee photo/name
-        // once a backend GET /me endpoint exists.
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -109,7 +115,6 @@ fun DashboardTopBar(initials: String) {
             )
         }
 
-        // Search Bar Placeholder
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -141,7 +146,12 @@ fun DashboardTopBar(initials: String) {
 
 // ---  Main Content Component ---
 @Composable
-fun HomeDashboardContent(uiState: HomeUiState, modifier: Modifier = Modifier, onClockInClick: () -> Unit) {
+fun HomeDashboardContent(
+    uiState: HomeUiState,
+    modifier: Modifier = Modifier,
+    onClockInClick: () -> Unit,
+    isActionLoading: Boolean = false
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -159,6 +169,7 @@ fun HomeDashboardContent(uiState: HomeUiState, modifier: Modifier = Modifier, on
             workingTime = uiState.workingTime,
             buttonText = uiState.buttonText,
             buttonEnabled = uiState.buttonEnabled,
+            isActionLoading = isActionLoading,
             onClockInClick = onClockInClick
         )
 
@@ -186,6 +197,7 @@ fun AttendanceCard(
     workingTime: String,
     buttonText: String,
     buttonEnabled: Boolean,
+    isActionLoading: Boolean,
     onClockInClick: () -> Unit
 ) {
     Card(
@@ -198,16 +210,14 @@ fun AttendanceCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Header of the card
             Text(
                 text = "Today's Attendance",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
 
-            Divider()
+            HorizontalDivider()
 
-            // Stats
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AttendanceInfoRow(label = "Status", value = status)
                 AttendanceInfoRow(label = "Clock In", value = clockIn)
@@ -215,17 +225,23 @@ fun AttendanceCard(
                 AttendanceInfoRow(label = "Working Time", value = workingTime)
             }
 
-            // Action Button moved INSIDE the card
             Button(
                 onClick = onClockInClick,
-                enabled = buttonEnabled,
+                enabled = buttonEnabled && !isActionLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
                 shape = RoundedCornerShape(8.dp)
             ) {
-
-                Text(buttonText)
+                if (isActionLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text(buttonText)
+                }
             }
         }
     }
