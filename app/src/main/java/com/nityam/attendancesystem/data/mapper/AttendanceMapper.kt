@@ -1,7 +1,10 @@
 package com.nityam.attendancesystem.data.mapper
 
 import com.nityam.attendancesystem.data.local.entity.AttendanceEntity
+import com.nityam.attendancesystem.data.local.entity.AttendanceSessionEntity
+import com.nityam.attendancesystem.data.local.relation.AttendanceWithSessions
 import com.nityam.attendancesystem.data.model.response.AttendanceResponse
+import com.nityam.attendancesystem.data.model.response.AttendanceSessionDto
 import com.nityam.attendancesystem.data.model.response.TodayAttendanceResponse
 import com.nityam.attendancesystem.domain.model.Attendance
 import com.nityam.attendancesystem.domain.model.AttendanceSession
@@ -64,5 +67,39 @@ fun TodayAttendanceResponse.toEntity(): AttendanceEntity {
         clockOut = clockOut,
         workingMinutes = workingMinutes,
         status = status
+    )
+}
+
+fun AttendanceSessionDto.toEntity(attendanceDate: String): AttendanceSessionEntity {
+    return AttendanceSessionEntity(
+        remoteId = id,
+        attendanceDate = attendanceDate,
+        clockIn = clockIn,
+        clockOut = clockOut,
+        sessionMinutes = sessionMinutes
+    )
+}
+
+fun List<AttendanceSessionDto>.toSessionEntityList(attendanceDate: String): List<AttendanceSessionEntity> {
+    return map { it.toEntity(attendanceDate) }
+}
+
+fun AttendanceSessionEntity.toDomain(): AttendanceSession {
+    return AttendanceSession(
+        id = remoteId,
+        clockIn = clockIn,
+        clockOut = clockOut,
+        sessionMinutes = sessionMinutes
+    )
+}
+
+fun AttendanceWithSessions.toDomain(): Attendance {
+    return Attendance(
+        attendanceDate = attendance.attendanceDate,
+        clockIn = attendance.clockIn,
+        clockOut = attendance.clockOut,
+        workingMinutes = attendance.workingMinutes,
+        status = attendance.status,
+        sessions = sessions.map { it.toDomain() }
     )
 }

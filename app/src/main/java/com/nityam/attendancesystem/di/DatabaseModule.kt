@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Room
 import com.nityam.attendancesystem.data.local.AttendanceDatabase
 import com.nityam.attendancesystem.data.local.dao.AttendanceDao
+import com.nityam.attendancesystem.data.local.dao.AttendanceSessionDao
+import com.nityam.attendancesystem.data.local.database.MIGRATION_1_2
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,7 +28,9 @@ object DatabaseModule {
             context,
             AttendanceDatabase::class.java,
             "clockedin_database"
-        ).build()
+        )
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
 
     @Provides
@@ -35,5 +39,13 @@ object DatabaseModule {
         database: AttendanceDatabase
     ): AttendanceDao{
         return database.attendanceDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideAttendanceSessionDao(
+        database: AttendanceDatabase
+    ): AttendanceSessionDao{
+        return database.attendanceSessionDao()
     }
 }
