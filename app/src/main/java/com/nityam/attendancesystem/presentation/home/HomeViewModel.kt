@@ -9,6 +9,7 @@ import com.nityam.attendancesystem.domain.model.AttendanceSession
 import com.nityam.attendancesystem.network.NetworkResult
 import com.nityam.attendancesystem.presentation.components.avatarInitials
 import com.nityam.attendancesystem.presentation.components.formatClockTime
+import com.nityam.attendancesystem.presentation.components.formatWorkingMinutes
 import com.nityam.attendancesystem.data.model.response.TodayAttendanceResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -142,17 +143,19 @@ class HomeViewModel @Inject constructor(
     ) {
         val upperStatus = status.uppercase()
 
-        val buttonText = when (upperStatus) {
-            TodayAttendanceResponse.STATUS_ACTIVE, "CLOCKED_IN", "IN" -> "Clock Out"
-            else -> "Clock In"
-        }
+        val isActive = upperStatus == TodayAttendanceResponse.STATUS_ACTIVE ||
+                upperStatus == "CLOCKED_IN" ||
+                upperStatus == "IN"
+
+        val buttonText = if (isActive) "Clock Out" else "Clock In"
+        val displayClockOut = if (isActive) null else clockOut
 
         _uistate.update {
             it.copy(
                 status = status,
                 clockIn = formatClockTime(clockIn),
-                clockOut = formatClockTime(clockOut),
-                workingTime = "${workingMinutes ?: 0} min",
+                clockOut = formatClockTime(displayClockOut),
+                workingTime = formatWorkingMinutes(workingMinutes),
                 buttonText = buttonText,
                 buttonEnabled = true,
                 sessions = sessions,

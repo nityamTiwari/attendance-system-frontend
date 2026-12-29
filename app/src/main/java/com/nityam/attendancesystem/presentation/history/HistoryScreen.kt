@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.nityam.attendancesystem.domain.model.Attendance
 import com.nityam.attendancesystem.presentation.components.formatAttendanceDate
 import com.nityam.attendancesystem.presentation.components.formatClockTime
+import com.nityam.attendancesystem.presentation.components.formatWorkingMinutes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -163,10 +164,4 @@ fun StatusChip(status: String) {
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
-}
-
-private fun formatWorkingMinutes(totalMinutes: Int): String {
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return "${hours}h ${minutes}m"
 }
