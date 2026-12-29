@@ -21,6 +21,8 @@ import com.nityam.attendancesystem.domain.model.AttendanceSession
 import com.nityam.attendancesystem.presentation.components.StatusChip
 import com.nityam.attendancesystem.presentation.components.formatAttendanceDate
 import com.nityam.attendancesystem.presentation.components.formatClockTime
+import com.nityam.attendancesystem.presentation.components.formatWorkingMinutes
+import com.nityam.attendancesystem.presentation.components.getGreeting
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -181,7 +183,7 @@ fun HomeDashboardContent(
 fun GreetingSection() {
     Column {
         Text(
-            text = "👋 Good Morning",
+            text = getGreeting(),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
@@ -287,7 +289,7 @@ fun SessionsSection(sessions: List<AttendanceSession>) {
                         )
                     }
                     Text(
-                        text = "${session.sessionMinutes ?: 0} mins",
+                        text = formatWorkingMinutes(session.sessionMinutes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold

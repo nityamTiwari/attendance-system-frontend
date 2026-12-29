@@ -4,7 +4,9 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.nityam.attendancesystem.data.local.entity.AttendanceEntity
+import com.nityam.attendancesystem.data.local.relation.AttendanceWithSessions
 import kotlinx.coroutines.flow.Flow
 
 
@@ -28,5 +30,21 @@ interface AttendanceDao {
 
     @Query("DELETE FROM attendance")
     suspend fun clearAttendance()
+
+    @Transaction
+    @Query("SELECT * FROM attendance ORDER BY attendanceDate DESC")
+    fun observeAttendanceWithSessions(): Flow<List<AttendanceWithSessions>>
+
+    @Transaction
+    @Query("SELECT * FROM attendance WHERE attendanceDate = :date")
+    fun observeAttendanceWithSessionsByDate(
+        date: String
+    ): Flow<AttendanceWithSessions?>
+
+    @Transaction
+    @Query("SELECT * FROM attendance WHERE attendanceDate = :date")
+    suspend fun getAttendanceWithSessions(
+        date: String
+    ): AttendanceWithSessions?
 
 }
