@@ -19,8 +19,8 @@ android {
         applicationId = "com.nityam.attendancesystem"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20261227
-        versionName = "1.6"
+        versionCode = 20261229
+        versionName = "1.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
 
