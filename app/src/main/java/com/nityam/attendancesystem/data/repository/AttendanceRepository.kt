@@ -1,12 +1,12 @@
 package com.nityam.attendancesystem.data.repository
 
 import com.nityam.attendancesystem.data.local.dao.AttendanceDao
+import com.nityam.attendancesystem.data.local.dao.AttendanceSessionDao
 import com.nityam.attendancesystem.data.local.entity.AttendanceEntity
+import com.nityam.attendancesystem.data.local.entity.AttendanceSessionEntity
 import com.nityam.attendancesystem.data.mapper.toDomain
 import com.nityam.attendancesystem.data.mapper.toEntity
-import com.nityam.attendancesystem.data.mapper.toEntityList
-import com.nityam.attendancesystem.data.mapper.toResponseList
-import com.nityam.attendancesystem.data.model.response.AttendanceResponse
+import com.nityam.attendancesystem.data.mapper.toSessionEntityList
 import com.nityam.attendancesystem.data.model.response.ClockInResponse
 import com.nityam.attendancesystem.data.model.response.ClockOutResponse
 import com.nityam.attendancesystem.data.model.response.TodayAttendanceResponse
@@ -24,13 +24,12 @@ import javax.inject.Singleton
 @Singleton
 class AttendanceRepository @Inject constructor(
     private val attendanceApi: AttendanceApi,
-    private val attendanceDao : AttendanceDao
+    private val attendanceDao: AttendanceDao,
+    private val attendanceSessionDao: AttendanceSessionDao
 ) {
 
     suspend fun getTodayAttendance(): NetworkResult<TodayAttendanceResponse> {
-
         return try {
-
             val response = attendanceApi.getTodayAttendance()
 
             if (response.isSuccessful && response.body() != null) {
@@ -39,7 +38,6 @@ class AttendanceRepository @Inject constructor(
                 NetworkErrorMapper.fromResponse(response)
             }
         } catch (e: Exception) {
-
             NetworkErrorMapper.fromException(e)
         }
     }
@@ -49,13 +47,14 @@ class AttendanceRepository @Inject constructor(
             val response = attendanceApi.attendanceHistory()
 
             if (response.isSuccessful && response.body() != null) {
-
-                attendanceDao.insertAllAttendance(
-                    response.body()!!.toEntityList()
-                )
+                val historyResponse = response.body()!!
+                historyResponse.forEach { dto ->
+                    val entity = dto.toEntity()
+                    val sessionEntities = dto.sessions.toSessionEntityList(dto.attendanceDate)
+                    saveAttendanceWithSessions(entity, sessionEntities)
+                }
 
                 NetworkResult.Success(Unit)
-
             } else {
                 NetworkErrorMapper.fromResponse(response)
             }
@@ -73,7 +72,9 @@ class AttendanceRepository @Inject constructor(
 
             if (response.isSuccessful && response.body() != null) {
                 val attendance = response.body()!!
-                attendanceDao.insertAttendance(attendance.toEntity())
+                val entity = attendance.toEntity()
+                val sessionEntities = attendance.sessions.toSessionEntityList(attendance.attendanceDate)
+                saveAttendanceWithSessions(entity, sessionEntities)
 
                 NetworkResult.Success(attendance)
             } else {
@@ -87,9 +88,7 @@ class AttendanceRepository @Inject constructor(
     }
 
     suspend fun clockIn(): NetworkResult<ClockInResponse> {
-
         return try {
-
             val response = attendanceApi.clockIn()
 
             if (response.isSuccessful && response.body() != null) {
@@ -98,13 +97,11 @@ class AttendanceRepository @Inject constructor(
                 NetworkErrorMapper.fromResponse(response)
             }
         } catch (e: Exception) {
-
             NetworkErrorMapper.fromException(e)
         }
     }
 
     suspend fun clockOut(): NetworkResult<ClockOutResponse> {
-
         return try {
             val response = attendanceApi.clockOut()
 
@@ -113,30 +110,32 @@ class AttendanceRepository @Inject constructor(
             } else {
                 NetworkErrorMapper.fromResponse(response)
             }
-
         } catch (e: Exception) {
-
             NetworkErrorMapper.fromException(e)
-
         }
-
     }
 
-    fun observeHistory() : Flow<List<Attendance>>{
-        return attendanceDao.getAllAttendace().map {
-            entities ->
-            entities.map {
-                it.toDomain()
-            }
+    fun observeHistory(): Flow<List<Attendance>> {
+        return attendanceDao.observeAttendanceWithSessions().map { list ->
+            list.map { it.toDomain() }
         }
     }
 
     fun observeTodayAttendance(date: String): Flow<Attendance?> {
-        return attendanceDao.observeAttendanceByDate(date)
-            .map { entity ->
-                entity?.toDomain()
+        return attendanceDao.observeAttendanceWithSessionsByDate(date)
+            .map { item ->
+                item?.toDomain()
             }
     }
 
-
+    private suspend fun saveAttendanceWithSessions(
+        attendance: AttendanceEntity,
+        sessions: List<AttendanceSessionEntity>
+    ) {
+        attendanceDao.insertAttendance(attendance)
+        attendanceSessionDao.deleteSessionsByDate(attendance.attendanceDate)
+        if (sessions.isNotEmpty()) {
+            attendanceSessionDao.insertSessions(sessions)
+        }
+    }
 }
